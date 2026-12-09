@@ -16,11 +16,16 @@
 # QA_SESSION_CHECK_<ROLE> (e.g. QA_SESSION_CHECK_ADMIN) to a path that answers 2xx only for a user holding that role.
 set -euo pipefail
 
+# The last non-blank line of stdin, without a carriage return: the container may add blank lines after the value.
+last_line() {
+  tr -d '\r' | awk 'NF { line = $0 } END { if (line != "") print line }'
+}
+
 # >>> settings
 # SESSION_KIND says where the app keeps its session: cookie, or localStorage. SESSION_NAME is the cookie's
 # name, or the localStorage key.
 SESSION_KIND=cookie
-SESSION_NAME=$(cd "$(dirname "$0")/.." && php scripts/qa-mint.php --cookie-name)
+SESSION_NAME=$(cd "$(dirname "$0")/.." && docker compose exec -T app bin/app-run php -d display_errors=stderr scripts/qa-mint.php --cookie-name | last_line)
 # <<< settings
 
 # >>> mint_session
@@ -39,7 +44,7 @@ SESSION_NAME=$(cd "$(dirname "$0")/.." && php scripts/qa-mint.php --cookie-name)
 #   (an env var does not reach a container: pass the role as an argument)
 mint_session() {
   cd "$(dirname "$0")/.."
-  php scripts/qa-mint.php "$QA_LOGIN_EMAIL" "${QA_LOGIN_ROLE:-}"
+  docker compose exec -T app bin/app-run php -d display_errors=stderr scripts/qa-mint.php "$QA_LOGIN_EMAIL" "${QA_LOGIN_ROLE:-}" | last_line
 }
 # <<< mint_session
 

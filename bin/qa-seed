@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# QA_SEED_CMD: seeds the orders the QA suites start from for the QA user and prints their ids as JSON on stdout.
+# QA_SEED_CMD: seeds the orders and menu data the QA suites start from and prints their ids as one JSON object on
+# stdout. The seeding runs inside the app container; php diagnostics go to stderr and only its last line (the JSON)
+# is kept. Keys are printed lowercase, as the runner requires; suites read them as {{secret:QA_SEED_<KEY>}}.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${QA_LOGIN_EMAIL:-}" ] || { echo "qa-seed: QA_LOGIN_EMAIL is empty" >&2; exit 1; }
-php scripts/qa-seed.php "$QA_LOGIN_EMAIL"
+out=$(docker compose exec -T app bin/app-run php -d display_errors=stderr scripts/qa-seed.php "$QA_LOGIN_EMAIL" | tail -n 1)
+QA_SEED_OUT=$out python3 -I -c '
+import json, os
+data = json.loads(os.environ["QA_SEED_OUT"])
+print(json.dumps({k.lower(): v for k, v in data.items()}))
+'

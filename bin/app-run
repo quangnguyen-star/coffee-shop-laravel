@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs a command with the running app's env, inside the app container: bin/app-run php scripts/qa-mint.php ...
+set -eu
+cd "$(dirname "$0")/.."
+export APP_ENV="${APP_ENV:-production}"
+export APP_DEBUG="${APP_DEBUG:-false}"
+. bin/app-env
+exec "$@"
