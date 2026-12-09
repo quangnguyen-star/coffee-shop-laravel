@@ -32,6 +32,7 @@ Route::get('/menu/{category}', [MenuController::class, 'indexByCategory'])->name
 
 Route::get('/order', [OrderController::class, 'index'])->name('order');
 Route::post('/order', [OrderController::class, 'store'])->middleware(['auth', 'user-access:user'])->name('order.store');
+Route::patch('/order/{order}/cancel', [OrderController::class, 'cancel'])->middleware(['auth', 'user-access:user'])->name('order.cancel');
 
 Route::get('/history', [HistoryController::class, 'index'])->middleware(['auth', 'user-access:user'])->name('order.history');
 

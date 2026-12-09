@@ -17,6 +17,11 @@
                         {{ session('success') }}
                     </div>
                 @endif
+                @if (session('error'))
+                    <div class="mt-6 mb-4 p-4 bg-red-500 text-white rounded">
+                        {{ session('error') }}
+                    </div>
+                @endif
                 <div class="overflow-x-auto">
                     <table class="min-w-full table-auto">
                         <thead class="border-2 bg-app_grey_high border-app_primary text-app_primary">
@@ -73,7 +78,22 @@
                                     <td class="border-2 border-app_primary">
                                         Rp{{ number_format($order->total_price, 2, ',', '.') }}</td>
                                     <td class="border-2 border-app_primary">In-App Payment</td>
-                                    <td class="border-2 border-app_primary">{{ $order->status }}</td>
+                                    <td class="border-2 border-app_primary">
+                                        <div class="flex flex-col items-center gap-2 p-2">
+                                            <span data-testid="order-status-{{ $order->id }}"
+                                                class="px-3 py-1 rounded-full text-sm font-semibold {{ $order->status === 'Successful' ? 'bg-green-600 text-white' : ($order->status === 'Cancelled' ? 'bg-red-500 text-white' : 'bg-yellow-600 text-white') }}">{{ $order->status }}</span>
+                                            @if ($order->canBeCancelled())
+                                                <form method="POST" action="{{ route('order.cancel', $order) }}"
+                                                    onsubmit="return confirm('Cancel this order? The total will be refunded to your balance.')">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" data-testid="cancel-order-{{ $order->id }}"
+                                                        class="px-3 py-1 rounded-lg border border-red-500 text-red-500 font-semibold">Cancel
+                                                        Order</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

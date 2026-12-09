@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\BalanceHistory;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -90,13 +93,57 @@ class OrderController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
+        $request->validate([
+            'status' => ['required', Rule::in(['In Process', 'Successful'])],
+        ]);
+
         $order = Order::find($id);
         if ($order) {
+            if ($order->status === 'Cancelled') {
+                return back()->with('error', 'Cancelled orders cannot be changed');
+            }
+
             $order->status = $request->input('status');
             $order->save();
-            
+
             return back();
         }
         return response()->json(['message' => 'Post not found'], 404);
+    }
+
+    public function cancel(Order $order)
+    {
+        if ((string) $order->user_id !== (string) Auth::id()) {
+            abort(403);
+        }
+
+        $cancelled = DB::transaction(function () use ($order) {
+            $locked = Order::whereKey($order->getKey())->lockForUpdate()->first();
+
+            if (! $locked->canBeCancelled()) {
+                return false;
+            }
+
+            $locked->status = 'Cancelled';
+            $locked->save();
+
+            $user = User::whereKey($locked->user_id)->lockForUpdate()->first();
+            $user->balance = (int) $user->balance + (int) $locked->total_price;
+            $user->save();
+
+            $history = new BalanceHistory();
+            $history->user_id = $user->id;
+            $history->amount = (int) $locked->total_price;
+            $history->type = 'income';
+            $history->save();
+
+            return true;
+        });
+
+        if (! $cancelled) {
+            return back()->with('error', 'Only orders in process can be cancelled');
+        }
+
+        return back()->with('success', 'Order cancelled and refunded');
     }
 }

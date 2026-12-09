@@ -9,6 +9,11 @@
                     {{ session('success') }}
                 </div>
             @endif
+            @if (session('error'))
+                <div class="mt-6 p-4 bg-red-500 text-white rounded">
+                    {{ session('error') }}
+                </div>
+            @endif
             <div class="flex justify-between mb-4">
                 <h2 class="font-medium text-2xl text-app_primary">Recent Orders</h2>
             </div>
@@ -61,6 +66,10 @@
                             <td class="border-2 border-app_primary">In-App Payment</td>
                             <td class="border-2 border-app_primary">
                                 <div class="p-4 w-full rounded-xl">
+                                    @if ($order->status === 'Cancelled')
+                                        <span data-testid="order-status-{{ $order->id }}"
+                                            class="px-4 py-2 rounded-lg font-semibold bg-red-500 text-white">Cancelled</span>
+                                    @else
                                     <form method="POST" action="{{ route('update.order.status', $order->id) }}"
                                         role="none">
                                         @csrf
@@ -77,6 +86,7 @@
                                                 {{ $order->status }}</p>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                             <td class="border-2 border-app_primary">

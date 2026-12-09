@@ -14,7 +14,13 @@ class Order extends Model
     public static $fieldOptions = [
         'In Process',
         'Successful',
+        'Cancelled',
     ];
+
+    public function canBeCancelled(): bool
+    {
+        return $this->status === 'In Process';
+    }
 
     public function user()
     {
