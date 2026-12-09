@@ -10,7 +10,8 @@ RUN npm run build
 FROM php:8.3-cli-alpine
 COPY --from=ghcr.io/mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-RUN install-php-extensions pdo_pgsql pgsql gd zip bcmath mbstring
+RUN apk add --no-cache bash \
+    && install-php-extensions pdo_pgsql pgsql gd zip bcmath mbstring
 WORKDIR /app
 ENV COMPOSER_NO_SECURITY_BLOCKING=1
 COPY composer.json composer.lock* ./

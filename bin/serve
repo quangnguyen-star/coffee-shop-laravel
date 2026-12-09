@@ -1,6 +1,6 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Production entrypoint: maps the fleet's Postgres env onto Laravel's, migrates, then serves on 0.0.0.0:$PORT in the foreground.
-set -euo pipefail
+set -eu
 cd "$(dirname "$0")/.."
 export APP_ENV="${APP_ENV:-production}"
 export APP_DEBUG="${APP_DEBUG:-false}"
