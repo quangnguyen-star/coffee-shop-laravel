@@ -1,0 +1,1426 @@
+{
+  "schema_version": "1.1.0",
+  "run_id": "menu-admin",
+  "_about": "Menu admin with staff login (CSL-5). QA_SEED_CMD (bin/qa-seed) prints STAFF_EMAIL/PASSWORD, CUSTOMER_EMAIL/PASSWORD, CATEGORY_ID and <KEY>_ID/_TITLE for EDIT, SYNC_WEB, SYNC_API, SHOW, HIDDEN (hidden), API6, HIDE. AC-8 web refusal is not covered: the web order POST is CSRF-protected and cannot be driven by an api step. POST /v1/api/orders takes {items:[{item_id, qty}]} and answers 400 {message} for a hidden item.",
+  "config": {
+    "base_url": "http://localhost:8000",
+    "parallelism": 4,
+    "video": "fail",
+    "default_timeout_ms": 15000
+  },
+  "namespace": {
+    "run_id": "menu-admin",
+    "email": "qa+menu-admin@example.com",
+    "tag": "QA RUN menu-admin"
+  },
+  "scenarios": [
+    {
+      "name": "Staff signs in at /admin and lands on the menu admin page",
+      "tags": [
+        "CSL-8",
+        "AC-1",
+        "AC-1.1"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the staff login page",
+          "url": "/admin/login"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the email",
+          "target": {
+            "by": "label",
+            "name": "Email",
+            "exact": true
+          },
+          "value": "{{secret:QA_SEED_STAFF_EMAIL}}"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the password",
+          "target": {
+            "by": "label",
+            "name": "Password",
+            "exact": true
+          },
+          "value": "{{secret:QA_SEED_STAFF_PASSWORD}}"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "submit the login form",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Log in",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "landed on the menu admin page",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/admin/menu"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the menu admin heading shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "heading",
+              "name": "Menu admin",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "a log out button shows for the signed-in staff",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Log out",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the same credentials are a staff account in the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_STAFF_EMAIL}}",
+            "password": "{{secret:QA_SEED_STAFF_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the account role is admin",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "role",
+            "value": "admin"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A customer is turned away at /admin/login",
+      "tags": [
+        "CSL-8",
+        "AC-1",
+        "AC-1.2"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the staff login page",
+          "url": "/admin/login"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the email",
+          "target": {
+            "by": "label",
+            "name": "Email",
+            "exact": true
+          },
+          "value": "{{secret:QA_SEED_CUSTOMER_EMAIL}}"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the password",
+          "target": {
+            "by": "label",
+            "name": "Password",
+            "exact": true
+          },
+          "value": "{{secret:QA_SEED_CUSTOMER_PASSWORD}}"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "submit the login form",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Log in",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the staff-only rejection shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "This account is not authorised for staff access.",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "still on the login page",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/admin/login"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "try to open the menu admin page directly",
+          "url": "/admin/menu"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the menu admin heading never shows",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "role",
+              "role": "heading",
+              "name": "Menu admin",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the account is a customer in the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_CUSTOMER_EMAIL}}",
+            "password": "{{secret:QA_SEED_CUSTOMER_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the account role is user",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "role",
+            "value": "user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff adds a menu item through the form",
+      "tags": [
+        "CSL-8",
+        "AC-2",
+        "AC-2.1"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the add item form",
+          "url": "/admin/menu/create"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the title",
+          "target": {
+            "by": "label",
+            "name": "Title",
+            "exact": true
+          },
+          "value": "QA RUN {{run_id}} Flat White"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the description",
+          "target": {
+            "by": "label",
+            "name": "Description",
+            "exact": true
+          },
+          "value": "QA RUN {{run_id}} added by form"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the price",
+          "target": {
+            "by": "label",
+            "name": "Price",
+            "exact": true
+          },
+          "value": "4321"
+        },
+        {
+          "kind": "action",
+          "op": "select",
+          "intent": "pick the category",
+          "target": {
+            "by": "label",
+            "name": "Category",
+            "exact": true
+          },
+          "value": "{{secret:QA_SEED_CATEGORY_ID}}"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the image URL",
+          "target": {
+            "by": "label",
+            "name": "Image URL",
+            "exact": true
+          },
+          "value": "https://example.com/qa-flat-white.png"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "submit the form",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Add item",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the success flash shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "admin-flash"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the new item is listed",
+          "expected": {
+            "kind": "text_present",
+            "text": "QA RUN {{run_id}} Flat White"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the public listing",
+          "method": "GET",
+          "api_path": "/v1/api/items",
+          "capture": {
+            "items": "$.data"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "find the new item",
+          "from_capture": "items",
+          "expr": "[.[] | select(.title == \"QA RUN {{run_id}} Flat White\")] | .[0]",
+          "capture": {
+            "price": "$.price",
+            "category_id": "$.category_id"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the stored price is 4321",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "4321"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff re-prices an item through the edit form",
+      "tags": [
+        "CSL-8",
+        "AC-2",
+        "AC-2.2"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the item's edit form",
+          "url": "/admin/menu/{{secret:QA_SEED_EDIT_ID}}/edit"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the form holds the item's title",
+          "expected": {
+            "kind": "value_equals",
+            "target": {
+              "by": "label",
+              "name": "Title",
+              "exact": true
+            },
+            "value": "{{secret:QA_SEED_EDIT_TITLE}}"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the new price",
+          "target": {
+            "by": "label",
+            "name": "Price",
+            "exact": true
+          },
+          "value": "6543"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "save the changes",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Save changes",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the success flash shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "admin-flash"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "back on the menu admin list",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/admin/menu"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the item back",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_EDIT_ID}}",
+          "capture": {
+            "price": "$.price",
+            "title": "$.title"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the stored price is 6543",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "6543"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the title is unchanged",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "title",
+            "value": "{{secret:QA_SEED_EDIT_TITLE}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff hides and unhides an item from the menu page",
+      "tags": [
+        "CSL-8",
+        "AC-2",
+        "AC-2.3"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the menu admin list",
+          "url": "/admin/menu"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "hide the item",
+          "target": {
+            "by": "testid",
+            "name": "toggle-hidden-{{secret:QA_SEED_HIDE_ID}}"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the success flash shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "admin-flash"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the item is marked Hidden",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "menu-item-hidden-{{secret:QA_SEED_HIDE_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the public detail now refuses the item",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_HIDE_ID}}",
+          "status": 404
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "unhide the item",
+          "target": {
+            "by": "testid",
+            "name": "toggle-hidden-{{secret:QA_SEED_HIDE_ID}}"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the Hidden marker is gone",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "menu-item-hidden-{{secret:QA_SEED_HIDE_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the public detail shows the item again",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_HIDE_ID}}",
+          "capture": {
+            "title": "$.title"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "it is the seeded item",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "title",
+            "value": "{{secret:QA_SEED_HIDE_TITLE}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid form input shows an error and creates nothing",
+      "tags": [
+        "CSL-8",
+        "AC-2",
+        "AC-2.4"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the add item form",
+          "url": "/admin/menu/create"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "blank the title with spaces",
+          "target": {
+            "by": "label",
+            "name": "Title",
+            "exact": true
+          },
+          "value": "   "
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the description",
+          "target": {
+            "by": "label",
+            "name": "Description",
+            "exact": true
+          },
+          "value": "QA RUN {{run_id}} invalid input"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the price",
+          "target": {
+            "by": "label",
+            "name": "Price",
+            "exact": true
+          },
+          "value": "100"
+        },
+        {
+          "kind": "action",
+          "op": "select",
+          "intent": "pick the category",
+          "target": {
+            "by": "label",
+            "name": "Category",
+            "exact": true
+          },
+          "value": "{{secret:QA_SEED_CATEGORY_ID}}"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the image URL",
+          "target": {
+            "by": "label",
+            "name": "Image URL",
+            "exact": true
+          },
+          "value": "https://example.com/qa-invalid.png"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "submit the form",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Add item",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the title error shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "The title field is required.",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "still on the form",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/admin/menu/create"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the public listing",
+          "method": "GET",
+          "api_path": "/v1/api/items",
+          "capture": {
+            "items": "$.data"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "count items created by the invalid form",
+          "from_capture": "items",
+          "expr": "[.[] | select(.description == \"QA RUN {{run_id}} invalid input\")] | length",
+          "capture": {
+            "n": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "nothing was created",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "n",
+            "value": "0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public menu shows a visible item with its price and omits the hidden one",
+      "tags": [
+        "CSL-8",
+        "AC-3"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the home page as a visitor",
+          "url": "/"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "follow the Menu link",
+          "target": {
+            "by": "role",
+            "role": "link",
+            "name": "Menu",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the public menu opened",
+          "expected": {
+            "kind": "url_contains",
+            "value": "/menu"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "list every item on one page",
+          "url": "/menu?per_page=500"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the visible item shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "{{secret:QA_SEED_SHOW_TITLE}}",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "its price shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Rp7.777,00",
+              "exact": true,
+              "nth": 0
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the hidden item is not shown",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "text",
+              "name": "{{secret:QA_SEED_HIDDEN_TITLE}}",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the public API lists the visible item",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SHOW_ID}}",
+          "capture": {
+            "price": "$.price"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the stored price is 7777",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "7777"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the public API refuses the hidden item",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_HIDDEN_ID}}",
+          "status": 404
+        }
+      ]
+    },
+    {
+      "name": "Staff signs in through the API, then adds, changes and removes an item",
+      "tags": [
+        "CSL-7",
+        "AC-4"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "sign in as staff through the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_STAFF_EMAIL}}",
+            "password": "{{secret:QA_SEED_STAFF_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the role is admin",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "role",
+            "value": "admin"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "add an item",
+          "method": "POST",
+          "api_path": "/v1/api/items",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "status": 201,
+          "body": {
+            "title": "QA RUN {{run_id}} Api Item",
+            "description": "QA RUN {{run_id}} api item",
+            "price": 1500,
+            "category_id": "{{secret:QA_SEED_CATEGORY_ID}}",
+            "image_url": "https://example.com/qa-api.png"
+          },
+          "capture": {
+            "item_id": "$.id",
+            "price": "$.price"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the created price is 1500",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "1500"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "change its price",
+          "method": "PUT",
+          "api_path": "/v1/api/items/{{item_id}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "body": {
+            "price": 2600
+          },
+          "capture": {
+            "price2": "$.price"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read it back",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{item_id}}",
+          "capture": {
+            "price3": "$.price",
+            "title": "$.title"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the change took effect",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price3",
+            "value": "2600"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the title is ours",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "title",
+            "value": "QA RUN {{run_id}} Api Item"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "remove it",
+          "method": "DELETE",
+          "api_path": "/v1/api/items/{{item_id}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "status": 204
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "it is gone",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{item_id}}",
+          "status": 404
+        }
+      ]
+    },
+    {
+      "name": "Customer and signed-out callers cannot change items through the API",
+      "tags": [
+        "CSL-7",
+        "AC-5"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "sign in as a customer through the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_CUSTOMER_EMAIL}}",
+            "password": "{{secret:QA_SEED_CUSTOMER_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the role is user",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "role",
+            "value": "user"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "customer cannot add",
+          "method": "POST",
+          "api_path": "/v1/api/items",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "status": 403,
+          "body": {
+            "title": "QA RUN {{run_id}} refused",
+            "description": "x",
+            "price": 1,
+            "category_id": "{{secret:QA_SEED_CATEGORY_ID}}"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "customer cannot change",
+          "method": "PUT",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SHOW_ID}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "status": 403,
+          "body": {
+            "price": 1
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "customer cannot remove",
+          "method": "DELETE",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SHOW_ID}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "status": 403
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "signed-out caller cannot add",
+          "method": "POST",
+          "api_path": "/v1/api/items",
+          "status": 401,
+          "body": {
+            "title": "QA RUN {{run_id}} refused",
+            "description": "x",
+            "price": 1,
+            "category_id": "{{secret:QA_SEED_CATEGORY_ID}}"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the item is untouched",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SHOW_ID}}",
+          "capture": {
+            "price": "$.price"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the price is still 7777",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "7777"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff signs in through the API and the listing and detail reflect edits, hiding hidden items from the public",
+      "tags": [
+        "CSL-7",
+        "AC-6"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "sign in as staff through the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_STAFF_EMAIL}}",
+            "password": "{{secret:QA_SEED_STAFF_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "staff re-prices the item",
+          "method": "PUT",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_API6_ID}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "body": {
+            "price": 8888
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "public detail shows the new price",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_API6_ID}}",
+          "capture": {
+            "price": "$.price"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the public price is 8888",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "8888"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "public listing",
+          "method": "GET",
+          "api_path": "/v1/api/items",
+          "capture": {
+            "items": "$.data"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "count the hidden item in the public listing",
+          "from_capture": "items",
+          "expr": "[.[] | select((.id | tostring) == \"{{secret:QA_SEED_HIDDEN_ID}}\")] | length",
+          "capture": {
+            "n": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the hidden item is not listed",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "n",
+            "value": "0"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "public detail refuses the hidden item",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_HIDDEN_ID}}",
+          "status": 404
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "staff still sees the hidden item",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_HIDDEN_ID}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "capture": {
+            "title": "$.title"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "staff gets the hidden item",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "title",
+            "value": "{{secret:QA_SEED_HIDDEN_TITLE}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A web-form price edit shows in the API",
+      "tags": [
+        "CSL-8",
+        "CSL-7",
+        "AC-7"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the item's edit form",
+          "url": "/admin/menu/{{secret:QA_SEED_SYNC_WEB_ID}}/edit"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "enter the new price",
+          "target": {
+            "by": "label",
+            "name": "Price",
+            "exact": true
+          },
+          "value": "5151"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "save the changes",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Save changes",
+            "exact": true
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the success flash shows",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "admin-flash"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the API detail shows the form's price",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SYNC_WEB_ID}}",
+          "capture": {
+            "price": "$.price"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the API price is 5151",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "price",
+            "value": "5151"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff signs in through the API and a title edit shows on the web menu",
+      "tags": [
+        "CSL-8",
+        "CSL-7",
+        "AC-7"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "sign in as staff through the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_STAFF_EMAIL}}",
+            "password": "{{secret:QA_SEED_STAFF_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "rename the item",
+          "method": "PUT",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SYNC_API_ID}}",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "body": {
+            "title": "QA RUN {{run_id}} Renamed By Api"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the public menu",
+          "url": "/menu?per_page=500"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the new title shows on the menu",
+          "expected": {
+            "kind": "text_present",
+            "text": "QA RUN {{run_id}} Renamed By Api"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the old title is gone",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "text",
+              "name": "{{secret:QA_SEED_SYNC_API_TITLE}}",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the item back",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SYNC_API_ID}}",
+          "capture": {
+            "title": "$.title"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the API holds the new title",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "title",
+            "value": "QA RUN {{run_id}} Renamed By Api"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A customer signs in through the API and ordering a hidden item is refused with 400",
+      "tags": [
+        "CSL-9",
+        "AC-8"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "sign in as a customer through the API",
+          "method": "POST",
+          "api_path": "/v1/api/login",
+          "body": {
+            "email": "{{secret:QA_SEED_CUSTOMER_EMAIL}}",
+            "password": "{{secret:QA_SEED_CUSTOMER_PASSWORD}}"
+          },
+          "capture": {
+            "token": "$.token",
+            "role": "$.role"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the role is user",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "role",
+            "value": "user"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "order the hidden item",
+          "method": "POST",
+          "api_path": "/v1/api/orders",
+          "headers": {
+            "Authorization": "Bearer {{token}}"
+          },
+          "status": 400,
+          "body": {
+            "items": [
+              {
+                "item_id": "{{secret:QA_SEED_HIDDEN_ID}}",
+                "qty": 1
+              }
+            ]
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the item is still hidden from the public",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_HIDDEN_ID}}",
+          "status": 404
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the visible item is still orderable data",
+          "method": "GET",
+          "api_path": "/v1/api/items/{{secret:QA_SEED_SHOW_ID}}",
+          "capture": {
+            "title": "$.title"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the visible item is unchanged",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "title",
+            "value": "{{secret:QA_SEED_SHOW_TITLE}}"
+          }
+        }
+      ]
+    }
+  ]
+}
