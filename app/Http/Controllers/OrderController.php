@@ -24,12 +24,14 @@ class OrderController extends Controller
         if ((isset($data['cart']))) {
             $cartData = json_decode($data['cart']);
             $productIds = array_column($cartData, 'id');
-            $products = Product::whereIn('id', $productIds)->get();
+            $products = Product::visible()->whereIn('id', $productIds)->get();
             $products = $products->toArray();
 
+            $visibleCart = [];
             foreach ($cartData as $cart) {
                 foreach ($products as $array) {
                     if ($array['id'] == $cart->id) {
+                        $visibleCart[] = $cart;
                         $cart->title = $array['title'];
                         $cart->price = $array['price'];
                         $cart->image_url = $array['image_url'];
@@ -38,6 +40,8 @@ class OrderController extends Controller
                     }
                 }
             }
+            // Hidden (or removed) items are dropped from the displayed cart.
+            $cartData = $visibleCart;
         }
 
         $user = Auth::user();
@@ -52,6 +56,13 @@ class OrderController extends Controller
         $data = $_COOKIE;
         $user = Auth::user();
 
+        if (isset($data['cart'])) {
+            $cartIds = array_column(json_decode($data['cart']) ?? [], 'id');
+            $visibleCount = Product::visible()->whereIn('id', $cartIds)->count();
+            if ($visibleCount !== count(array_unique($cartIds))) {
+                return back()->with('error', 'Your cart contains items that are not available.');
+            }
+        }
 
         if ((int) $user->balance < (int) $request->total_price) {
             return back()->with('error', 'Not enough balance');

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ItemController;
+use App\Http\Controllers\Api\OrderController;
 use Illuminate\Support\Facades\Route;
 
 // Served under the /v1/api prefix (see bootstrap/app.php); the api group has no CSRF.
@@ -18,3 +19,5 @@ Route::middleware(['api.auth', 'api.staff'])->group(function () {
 });
 
 // ---- W3 APPENDS POST /v1/api/orders BELOW THIS LINE ----
+
+Route::post('/orders', [OrderController::class, 'store'])->middleware('api.auth');
