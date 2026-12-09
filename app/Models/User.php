@@ -27,6 +27,7 @@ class User extends Authenticatable
         'password',
         'type',
         'balance',
+        'api_token',
     ];
 
     /**
@@ -37,6 +38,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'api_token',
     ];
 
     /**
@@ -63,6 +65,16 @@ class User extends Authenticatable
         return new Attribute(
             get: fn($value) => ["user", "admin", "manager"][$value],
         );
+    }
+
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->type === 'admin';
     }
 
     public function orders()

@@ -10,8 +10,15 @@ class Product extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['title', 'image_url', 'description', 'price', 'category_id'];
-    
+    protected $fillable = ['title', 'image_url', 'description', 'price', 'category_id', 'hidden'];
+
+    protected $casts = ['hidden' => 'boolean'];
+
+    public function scopeVisible($query)
+    {
+        return $query->where('hidden', false);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
