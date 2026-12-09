@@ -67,7 +67,7 @@
                             <td class="border-2 border-app_primary">
                                 <div class="p-4 w-full rounded-xl">
                                     @if ($order->status === 'Cancelled')
-                                        <span data-testid="order-status-{{ $order->id }}"
+                                        <span data-testid="order-status-{{ $order->id }}" aria-label="Order {{ $order->id }} status: Cancelled"
                                             class="px-4 py-2 rounded-lg font-semibold bg-red-500 text-white">Cancelled</span>
                                     @else
                                     <form method="POST" action="{{ route('update.order.status', $order->id) }}"
@@ -79,7 +79,7 @@
                                         @else
                                             <input type="hidden" name="status" value="In Process">
                                         @endif
-                                        <button
+                                        <button data-testid="toggle-status-{{ $order->id }}"
                                             class="px-4 py-2 border {{ $order->status == 'In Process' ? 'bg-yellow-600' : 'bg-green-600' }} rounded-lg shadow-sm">
                                             <p
                                                 class="font-semibold {{ $order->status == 'In Process' ? 'text-white' : 'text-white' }}">

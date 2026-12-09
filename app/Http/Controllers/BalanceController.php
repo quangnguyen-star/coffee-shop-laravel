@@ -8,9 +8,20 @@ use Illuminate\Support\Facades\Auth;
 
 class BalanceController extends Controller
 {
-    public function show()
+    public function show(Request $request)
     {
         $user = Auth::user();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'balance' => (int) $user->balance,
+                'history' => BalanceHistory::where('user_id', $user->id)
+                    ->orderBy('created_at', 'desc')
+                    ->get(['amount', 'type'])
+                    ->map(fn ($row) => ['amount' => (int) $row->amount, 'type' => $row->type])
+                    ->values(),
+            ]);
+        }
         $balanceHistory = BalanceHistory::where('user_id', $user->id)->orderBy('created_at', 'desc')->get();
 
         return view('balance', ['user' => $user,'expenditure'=> $balanceHistory]);

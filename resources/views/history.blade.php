@@ -80,7 +80,7 @@
                                     <td class="border-2 border-app_primary">In-App Payment</td>
                                     <td class="border-2 border-app_primary">
                                         <div class="flex flex-col items-center gap-2 p-2">
-                                            <span data-testid="order-status-{{ $order->id }}"
+                                            <span data-testid="order-status-{{ $order->id }}" aria-label="Order {{ $order->id }} status: {{ $order->status }}"
                                                 class="px-3 py-1 rounded-full text-sm font-semibold {{ $order->status === 'Successful' ? 'bg-green-600 text-white' : ($order->status === 'Cancelled' ? 'bg-red-500 text-white' : 'bg-yellow-600 text-white') }}">{{ $order->status }}</span>
                                             @if ($order->canBeCancelled())
                                                 <form method="POST" action="{{ route('order.cancel', $order) }}"

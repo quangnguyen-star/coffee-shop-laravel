@@ -48,6 +48,15 @@ class DashboardHomeController extends Controller
         $perPage = $request->input('per_page', 10);
         $orders = Order::with('products')->orderBy('created_at', 'desc')->paginate($perPage);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'orders' => $orders->getCollection()->map(fn ($order) => [
+                    'id' => $order->id,
+                    'status' => $order->status,
+                ])->values(),
+            ]);
+        }
+
         return view('dashboard.orders', ['orders' => $orders]);
     }
 

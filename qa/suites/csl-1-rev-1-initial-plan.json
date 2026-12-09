@@ -1,0 +1,492 @@
+{
+  "_about": "Order status badges and customer cancel-with-refund (CSL-4). QA_SEED_CMD must print: PROCESSING_ORDER_ID and SUCCESS_ORDER_ID and CANCELLED_ORDER_ID (session user's orders, also shown to admin), CANCEL_ORDER_ID (a separate In Process order of the session user, total REFUND_AMOUNT, resulting balance EXPECTED_BALANCE formatted like 1.500,00). The cancel route is a CSRF-protected PATCH: a direct api call is refused with 419 before ownership is checked, so another user's order is not driven here.",
+  "schema_version": "1.1.0",
+  "run_id": "order-cancel",
+  "config": {
+    "base_url": "http://localhost:8000",
+    "parallelism": 1,
+    "video": "fail",
+    "default_timeout_ms": 15000
+  },
+  "namespace": {
+    "run_id": "order-cancel",
+    "email": "qa+order-cancel@example.com",
+    "tag": "QA RUN order-cancel"
+  },
+  "scenarios": [
+    {
+      "name": "Customer sees a status badge on each of their orders",
+      "tags": [
+        "CSL-4",
+        "AC-1",
+        "AC-1.1"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the profile page",
+          "url": "/profile"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "click History in the navigation",
+          "target": {
+            "by": "role",
+            "role": "link",
+            "name": "History"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "landed on history",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/history"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "show every seeded order on one page",
+          "url": "/history?per_page=100"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "In Process badge reads In Process",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "label",
+              "name": "Order {{secret:QA_SEED_PROCESSING_ORDER_ID}} status: In Process",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "Successful badge reads Successful",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "label",
+              "name": "Order {{secret:QA_SEED_SUCCESS_ORDER_ID}} status: Successful",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "Cancelled badge reads Cancelled",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "label",
+              "name": "Order {{secret:QA_SEED_CANCELLED_ORDER_ID}} status: Cancelled",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "in-process order offers Cancel Order",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "cancel-order-{{secret:QA_SEED_PROCESSING_ORDER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "successful order has no cancel button",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "cancel-order-{{secret:QA_SEED_SUCCESS_ORDER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the stored orders back",
+          "method": "GET",
+          "api_path": "/history?per_page=100",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "capture": {
+            "orders_body": "$"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "pick the three seeded statuses",
+          "from_capture": "orders_body",
+          "expr": "[(.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_PROCESSING_ORDER_ID}}\") | .status), (.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_SUCCESS_ORDER_ID}}\") | .status), (.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_CANCELLED_ORDER_ID}}\") | .status)] | join(\",\")",
+          "capture": {
+            "statuses": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "stored statuses match the badges",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "statuses",
+            "value": "In Process,Successful,Cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer cancels an In Process order and sees the refund message",
+      "tags": [
+        "CSL-4",
+        "AC-2",
+        "AC-2.1",
+        "AC-2.2"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open order history",
+          "url": "/history?per_page=100"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "click Cancel Order (the confirm dialog is accepted by the runner)",
+          "target": {
+            "by": "testid",
+            "name": "cancel-order-{{secret:QA_SEED_CANCEL_ORDER_ID}}"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "success message shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Order cancelled and refunded"
+            },
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the stored orders back",
+          "method": "GET",
+          "api_path": "/history?per_page=100",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "capture": {
+            "orders_body": "$"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "pick the cancelled order's stored status",
+          "from_capture": "orders_body",
+          "expr": "(.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_CANCEL_ORDER_ID}}\") | .status)",
+          "capture": {
+            "cancel_status": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "stored status is Cancelled",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "cancel_status",
+            "value": "Cancelled"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open balance page",
+          "url": "/balance"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "refund recorded in balance history",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Rp{{secret:QA_SEED_REFUND_AMOUNT}}",
+              "exact": false
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the stored balance back",
+          "method": "GET",
+          "api_path": "/balance",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "capture": {
+            "balance": "$.balance",
+            "balance_history": "$.history"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "stored balance equals the refunded balance",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "balance",
+            "value": "{{secret:QA_SEED_EXPECTED_BALANCE_RAW}}"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "find the refund in balance history",
+          "from_capture": "balance_history",
+          "expr": "[.[] | select(.type == \"income\" and (.amount|tostring) == \"{{secret:QA_SEED_REFUND_RAW}}\")] | length > 0",
+          "capture": {
+            "refund_recorded": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "refund recorded as an income entry",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "refund_recorded",
+            "value": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer cannot cancel a Successful or Cancelled order",
+      "tags": [
+        "CSL-4",
+        "AC-3"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open order history",
+          "url": "/history?per_page=100"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "successful order shows Successful",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "label",
+              "name": "Order {{secret:QA_SEED_SUCCESS_ORDER_ID}} status: Successful",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "no Cancel Order button on the successful order",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "cancel-order-{{secret:QA_SEED_SUCCESS_ORDER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "no Cancel Order button on the cancelled order",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "cancel-order-{{secret:QA_SEED_CANCELLED_ORDER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "direct cancel request on the successful order is refused (CSRF-protected route)",
+          "method": "PATCH",
+          "api_path": "/order/{{secret:QA_SEED_SUCCESS_ORDER_ID}}/cancel",
+          "status": 419
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the stored orders back",
+          "method": "GET",
+          "api_path": "/history?per_page=100",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "capture": {
+            "orders_body": "$"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "pick both stored statuses",
+          "from_capture": "orders_body",
+          "expr": "[(.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_SUCCESS_ORDER_ID}}\") | .status), (.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_CANCELLED_ORDER_ID}}\") | .status)] | join(\",\")",
+          "capture": {
+            "statuses": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "statuses unchanged",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "statuses",
+            "value": "Successful,Cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin sees a Cancelled order with no status toggle",
+      "tags": [
+        "CSL-4",
+        "AC-4"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open admin orders list",
+          "url": "/dashboard/orders?per_page=500"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "on the admin orders page",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/dashboard/orders"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "cancelled order is listed as Cancelled",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "label",
+              "name": "Order {{secret:QA_SEED_CANCELLED_ORDER_ID}} status: Cancelled",
+              "exact": true
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "cancelled order has no status toggle",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "toggle-status-{{secret:QA_SEED_CANCELLED_ORDER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "in-process order still has its status toggle",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "toggle-status-{{secret:QA_SEED_PROCESSING_ORDER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "admin tries to change the cancelled order's status (CSRF-protected route is refused)",
+          "method": "PUT",
+          "api_path": "/dashboard/order/{{secret:QA_SEED_CANCELLED_ORDER_ID}}/status",
+          "body": {
+            "status": "Successful"
+          },
+          "status": 419
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the admin orders list back",
+          "method": "GET",
+          "api_path": "/dashboard/orders?per_page=500",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "capture": {
+            "orders_body": "$"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "transform",
+          "intent": "pick the cancelled order's stored status",
+          "from_capture": "orders_body",
+          "expr": "(.orders[] | select((.id|tostring) == \"{{secret:QA_SEED_CANCELLED_ORDER_ID}}\") | .status)",
+          "capture": {
+            "admin_status": "$"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the cancelled order is still Cancelled",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "admin_status",
+            "value": "Cancelled"
+          }
+        }
+      ]
+    }
+  ]
+}

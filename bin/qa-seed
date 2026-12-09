@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# QA_SEED_CMD: seeds the orders the QA suites start from for the QA user and prints their ids as JSON on stdout.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ -n "${QA_LOGIN_EMAIL:-}" ] || { echo "qa-seed: QA_LOGIN_EMAIL is empty" >&2; exit 1; }
+php scripts/qa-seed.php "$QA_LOGIN_EMAIL"
