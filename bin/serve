@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 export APP_ENV="${APP_ENV:-production}"
 export APP_DEBUG="${APP_DEBUG:-false}"
 . bin/app-env
-php artisan migrate --force
+status=0
+php artisan migrate --force || status=$?
+if [ "$status" -ne 0 ]; then
+  echo "serve: ERROR: migrate failed (exit $status); starting the server anyway" >&2
+fi
 export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
 exec php -S "0.0.0.0:${PORT:-3000}" -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
