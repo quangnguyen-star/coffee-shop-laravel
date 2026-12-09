@@ -8,6 +8,8 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\BalanceController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\MenuController as AdminMenuController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -26,6 +28,22 @@ Route::post('/dashboard/products/add', [DashboardHomeController::class, 'storePr
 Route::get('/dashboard/products/{id}/update', [DashboardHomeController::class, 'indexUpdateProduct'])->middleware(['auth', 'user-access:admin'])->name('dashboard.product.update');
 Route::put('/dashboard/products/{id}/update', [DashboardHomeController::class, 'updateProduct'])->middleware(['auth', 'user-access:admin'])->name('dashboard.product.put');
 Route::delete('/dashboard/products/{id}/delete', [DashboardHomeController::class, 'deleteProduct'])->middleware(['auth', 'user-access:admin'])->name('dashboard.product.delete');
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/login', [AdminAuthController::class, 'create'])->name('login');
+    Route::post('/login', [AdminAuthController::class, 'store'])->name('login.store');
+    Route::post('/logout', [AdminAuthController::class, 'destroy'])->name('logout');
+
+    Route::middleware(['auth', 'user-access:admin'])->prefix('menu')->name('menu.')->group(function () {
+        Route::get('/', [AdminMenuController::class, 'index'])->name('index');
+        Route::get('/create', [AdminMenuController::class, 'create'])->name('create');
+        Route::post('/', [AdminMenuController::class, 'store'])->name('store');
+        Route::get('/{id}/edit', [AdminMenuController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [AdminMenuController::class, 'update'])->name('update');
+        Route::post('/{id}/toggle-hidden', [AdminMenuController::class, 'toggleHidden'])->name('toggle-hidden');
+        Route::delete('/{id}', [AdminMenuController::class, 'destroy'])->name('destroy');
+    });
+});
 
 Route::get('/menu', [MenuController::class, 'index'])->name('menu');
 Route::get('/menu/{category}', [MenuController::class, 'indexByCategory'])->name('menu.category');
