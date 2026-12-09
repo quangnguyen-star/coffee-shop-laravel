@@ -1,0 +1,14 @@
+# Sourced by bin/serve and bin/app-run: the runtime env the running app gets, so a process started inside the
+# container by QA's login and seed hooks sees the same database and APP_KEY as the server.
+if [ -n "${DATABASE_URL:-}" ]; then
+  export DB_CONNECTION=pgsql DB_URL="$DATABASE_URL"
+elif [ -n "${PGHOST:-}" ]; then
+  export DB_CONNECTION=pgsql DB_HOST="$PGHOST" DB_PORT="${PGPORT:-5432}" \
+    DB_DATABASE="${PGDATABASE:-}" DB_USERNAME="${PGUSER:-}" DB_PASSWORD="${PGPASSWORD:-}"
+fi
+if [ -z "${APP_KEY:-}" ]; then
+  key_file=storage/framework/app.key
+  [ -s "$key_file" ] || (umask 077 && php artisan key:generate --show > "$key_file.$$" && mv "$key_file.$$" "$key_file")
+  APP_KEY="$(cat "$key_file")"
+  export APP_KEY
+fi

@@ -3,4 +3,4 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${QA_LOGIN_EMAIL:-}" ] || { echo "qa-seed: QA_LOGIN_EMAIL is empty" >&2; exit 1; }
-php scripts/qa-seed.php "$QA_LOGIN_EMAIL"
+docker compose exec -T app bin/app-run php scripts/qa-seed.php "$QA_LOGIN_EMAIL"
