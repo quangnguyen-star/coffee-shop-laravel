@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Production entrypoint: maps the fleet's Postgres env onto Laravel's, migrates, then serves on 0.0.0.0:$PORT in the foreground.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export APP_ENV="${APP_ENV:-production}"
+export APP_DEBUG="${APP_DEBUG:-false}"
+if [ -n "${DATABASE_URL:-}" ]; then
+  export DB_CONNECTION=pgsql DB_URL="$DATABASE_URL"
+elif [ -n "${PGHOST:-}" ]; then
+  export DB_CONNECTION=pgsql DB_HOST="$PGHOST" DB_PORT="${PGPORT:-5432}" \
+    DB_DATABASE="${PGDATABASE:-}" DB_USERNAME="${PGUSER:-}" DB_PASSWORD="${PGPASSWORD:-}"
+fi
+[ -n "${APP_KEY:-}" ] || export APP_KEY="$(php artisan key:generate --show)"
+php artisan migrate --force
+export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
+exec php -S "0.0.0.0:${PORT:-3000}" -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
